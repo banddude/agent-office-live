@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { interpretDeskEvents, mergeEventPages, parsedDeskEvents } from '../src/mobile/deskEvents.js';
 
 describe('agent desk event interpretation', () => {
