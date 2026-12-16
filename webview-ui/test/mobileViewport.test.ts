@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { fitOfficeZoom } from '../src/mobile/viewport.js';
 import { TILE_SIZE } from '../src/office/types.js';
 
