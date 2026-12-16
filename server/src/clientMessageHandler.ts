@@ -183,9 +183,13 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
     lastSeenVersion: adapter?.getSetting(KEY_LAST_SEEN_VERSION, '') ?? '',
     extensionVersion: process.env.PIXEL_AGENTS_VERSION ?? '',
     watchAllSessions,
-    alwaysShowLabels: ctx.readOnly ? true : (adapter?.getSetting(KEY_ALWAYS_SHOW_LABELS, false) ?? false),
+    alwaysShowLabels: ctx.readOnly
+      ? true
+      : (adapter?.getSetting(KEY_ALWAYS_SHOW_LABELS, false) ?? false),
     hooksEnabled: ctx.readOnly ? false : hooksEnabled,
-    hooksInfoShown: ctx.readOnly ? true : adapter?.getSetting(KEY_HOOKS_INFO_SHOWN, false) ?? false,
+    hooksInfoShown: ctx.readOnly
+      ? true
+      : (adapter?.getSetting(KEY_HOOKS_INFO_SHOWN, false) ?? false),
     externalAssetDirectories: cfg.externalAssetDirectories,
   });
 
