@@ -24,6 +24,23 @@ function readCachedVSCodePath(): string | null {
   }
 }
 
+/**
+ * @vscode/test-electron 2.5.2 hardcodes the macOS executable as
+ * Contents/MacOS/Electron, but current VS Code stable ships it as
+ * Contents/MacOS/Code (the Electron compat symlink was removed).
+ * Resolve to the sibling binary that actually exists.
+ */
+function resolveVSCodeExecutable(vscodePath: string): string {
+  if (fs.existsSync(vscodePath)) {
+    return vscodePath;
+  }
+  const sibling = path.join(path.dirname(vscodePath), 'Code');
+  if (path.basename(vscodePath) === 'Electron' && fs.existsSync(sibling)) {
+    return sibling;
+  }
+  throw new Error(`VS Code executable not found at ${vscodePath}`);
+}
+
 function tryAcquireDownloadLock(): boolean {
   fs.mkdirSync(VSCODE_CACHE_DIR, { recursive: true });
 
@@ -145,10 +162,12 @@ export default async function globalSetup(): Promise<void> {
       }
 
       console.log('[e2e] Ensuring VS Code is downloaded...');
-      const downloadedPath = await downloadAndUnzipVSCode({
-        version: 'stable',
-        cachePath: VSCODE_CACHE_DIR,
-      });
+      const downloadedPath = resolveVSCodeExecutable(
+        await downloadAndUnzipVSCode({
+          version: 'stable',
+          cachePath: VSCODE_CACHE_DIR,
+        }),
+      );
       console.log(`[e2e] VS Code executable: ${downloadedPath}`);
       patchProductJsonForWindows(downloadedPath);
       fs.writeFileSync(VSCODE_PATH_FILE, downloadedPath, 'utf8');
