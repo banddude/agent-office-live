@@ -13,7 +13,13 @@ export function fitOfficeZoom(
   if (![viewportWidth, viewportHeight, devicePixelRatio, cols, rows].every(Number.isFinite)) {
     return ZOOM_MIN;
   }
-  if (viewportWidth <= 0 || viewportHeight <= 0 || devicePixelRatio <= 0 || cols <= 0 || rows <= 0) {
+  if (
+    viewportWidth <= 0 ||
+    viewportHeight <= 0 ||
+    devicePixelRatio <= 0 ||
+    cols <= 0 ||
+    rows <= 0
+  ) {
     return ZOOM_MIN;
   }
   const width = Math.max(1, (viewportWidth - 2 * marginCssPx) * devicePixelRatio);
@@ -22,10 +28,12 @@ export function fitOfficeZoom(
   return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, fitting));
 }
 
-
 /** Find the actually occupied office tiles, ignoring reserved/empty canvas rows. */
 export function visibleOfficeBounds(layout: { cols: number; rows: number; tiles: number[] }): {
-  left: number; right: number; top: number; bottom: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
 } {
   let left = layout.cols;
   let right = -1;
@@ -41,9 +49,9 @@ export function visibleOfficeBounds(layout: { cols: number; rows: number; tiles:
     bottom = Math.max(bottom, row);
   }
   if (right < left || bottom < top) {
-    return {left:0,right:layout.cols-1,top:0,bottom:layout.rows-1};
+    return { left: 0, right: layout.cols - 1, top: 0, bottom: layout.rows - 1 };
   }
-  return {left,right,top,bottom};
+  return { left, right, top, bottom };
 }
 
 /** The default layout has 11 VOID rows above the rooms; fit + center the rooms. */
@@ -51,18 +59,18 @@ export function fitVisibleOffice(
   width: number,
   height: number,
   dpr: number,
-  layout: {cols:number;rows:number;tiles:number[]},
-): {zoom:number;panX:number;panY:number} {
+  layout: { cols: number; rows: number; tiles: number[] },
+): { zoom: number; panX: number; panY: number } {
   const bounds = visibleOfficeBounds(layout);
   // One additional tile of breathing room on each side for wall furnishings.
   const contentWidth = bounds.right - bounds.left + 3;
   const contentHeight = bounds.bottom - bounds.top + 3;
-  const zoom = fitOfficeZoom(width,height,dpr,contentWidth,contentHeight,8);
+  const zoom = fitOfficeZoom(width, height, dpr, contentWidth, contentHeight, 8);
   const contentCenterX = (bounds.left + bounds.right + 1) / 2;
   const contentCenterY = (bounds.top + bounds.bottom + 1) / 2;
   return {
     zoom,
-    panX: Math.round((layout.cols/2 - contentCenterX) * TILE_SIZE * zoom),
-    panY: Math.round((layout.rows/2 - contentCenterY) * TILE_SIZE * zoom),
+    panX: Math.round((layout.cols / 2 - contentCenterX) * TILE_SIZE * zoom),
+    panY: Math.round((layout.rows / 2 - contentCenterY) * TILE_SIZE * zoom),
   };
 }

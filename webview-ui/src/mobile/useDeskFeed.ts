@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import type { ByteRecord,DeskState } from './deskEvents.js';
+import type { ByteRecord, DeskState } from './deskEvents.js';
 import { interpretDeskEvents, mergeEventPages, parsedDeskEvents } from './deskEvents.js';
 
 interface EventPage {
@@ -57,11 +57,15 @@ export function useDeskFeed(agentId: number, enabled = true): LiveDeskFeed {
           if (before !== undefined) url.searchParams.set('before', String(before));
           const response = await fetch(url, { cache: 'no-store' });
           if (!response.ok) throw new Error(`Session feed HTTP ${response.status}`);
-          const page = await response.json() as EventPage;
+          const page = (await response.json()) as EventPage;
           next = mergeEventPages(next, page.events);
           const parsed = interpretDeskEvents(parsedDeskEvents(next));
-          if ((parsed.tool && parsed.thought && parsed.message) ||
-              !page.hasOlder || page.nextBefore === before) break;
+          if (
+            (parsed.tool && parsed.thought && parsed.message) ||
+            !page.hasOlder ||
+            page.nextBefore === before
+          )
+            break;
           before = page.nextBefore;
         }
         if (!alive) return;
@@ -85,7 +89,9 @@ export function useDeskFeed(agentId: number, enabled = true): LiveDeskFeed {
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
     }, 3200);
-    const wake = () => { if (!document.hidden) void load(); };
+    const wake = () => {
+      if (!document.hidden) void load();
+    };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('focus', wake);
     return () => {
@@ -96,6 +102,8 @@ export function useDeskFeed(agentId: number, enabled = true): LiveDeskFeed {
     };
   }, [agentId, enabled]);
 
-  return useMemo(() => ({state,loading,connected,error,lastUpdated,recordsObserved}),
-    [state,loading,connected,error,lastUpdated,recordsObserved]);
+  return useMemo(
+    () => ({ state, loading, connected, error, lastUpdated, recordsObserved }),
+    [state, loading, connected, error, lastUpdated, recordsObserved],
+  );
 }
