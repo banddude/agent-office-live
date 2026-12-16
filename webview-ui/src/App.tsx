@@ -15,8 +15,9 @@ import { useEditorActions } from './hooks/useEditorActions.js';
 import { useEditorKeyboard } from './hooks/useEditorKeyboard.js';
 import { useExtensionMessages } from './hooks/useExtensionMessages.js';
 import { AgentDeskFocus } from './mobile/AgentDeskFocus.js';
-import type { LiveOracleAgent } from './mobile/MobileOfficeUI.js';
-import { MobileAgentDock, MobileOfficeHeader, MobileRawActivity, useLiveOracleAgents } from './mobile/MobileOfficeUI.js';
+import { MobileAgentDock, MobileOfficeHeader, MobileRawActivity } from './mobile/MobileOfficeUI.js';
+import type { LiveOracleAgent } from './mobile/useLiveOracleAgents.js';
+import { useLiveOracleAgents } from './mobile/useLiveOracleAgents.js';
 import { useMobileLayout } from './mobile/useMobileLayout.js';
 import { fitVisibleOffice } from './mobile/viewport.js';
 import { OfficeCanvas } from './office/components/OfficeCanvas.js';
@@ -67,7 +68,7 @@ function App() {
   const isMobile = useMobileLayout();
   const liveOracle = useLiveOracleAgents(isBrowserRuntime);
   const [autoFitEnabled, setAutoFitEnabled] = useState(true);
-  const fitCameraRef = useRef({zoom:1,panX:0,panY:0});
+  const fitCameraRef = useRef({ zoom: 1, panX: 0, panY: 0 });
   const [mobileSelectedId, setMobileSelectedId] = useState<number | null>(null);
   const [deskFocusId, setDeskFocusId] = useState<number | null>(null);
   const [mobileEventsOpen, setMobileEventsOpen] = useState(false);
@@ -183,16 +184,19 @@ function App() {
     };
   }, [isMobile, layoutReady, autoFitEnabled, editorZoomChange, editorPanRef]);
 
-  const handleMobileZoom = useCallback((value: number) => {
-    setAutoFitEnabled(false);
-    editorZoomChange(value);
-    getOfficeState().cameraFollowId = null;
-  }, [editorZoomChange]);
+  const handleMobileZoom = useCallback(
+    (value: number) => {
+      setAutoFitEnabled(false);
+      editorZoomChange(value);
+      getOfficeState().cameraFollowId = null;
+    },
+    [editorZoomChange],
+  );
 
   const handleFitOffice = useCallback(() => {
     setDeskFocusId(null);
     getOfficeState().cameraFollowId = null;
-    editorPanRef.current = {x:fitCameraRef.current.panX,y:fitCameraRef.current.panY};
+    editorPanRef.current = { x: fitCameraRef.current.panX, y: fitCameraRef.current.panY };
     editorZoomChange(fitCameraRef.current.zoom);
     setAutoFitEnabled(true);
   }, [editorZoomChange, editorPanRef]);
@@ -206,7 +210,6 @@ function App() {
     // animating underneath and the dock remains available to switch agents.
     setDeskFocusId(id);
   }, []);
-
 
   const [editorTickForKeyboard, setEditorTickForKeyboard] = useState(0);
   useEditorKeyboard(
@@ -225,45 +228,51 @@ function App() {
     transport.send({ type: 'closeAgent', id });
   }, []);
 
-  const handleClick = useCallback((agentId: number) => {
-    const os = getOfficeState();
-    const meta = os.subagentMeta.get(agentId);
-    const focusId = meta ? meta.parentAgentId : agentId;
-    if (liveOracle.connected && liveOracle.agents.some(agent => agent.id === focusId)) {
-      setMobileSelectedId(focusId);
-      setDeskFocusId(focusId);
-      os.cameraFollowId = null;
-    } else {
-      // Preserve the normal VS Code/Codex plugin focus behavior.
-      transport.send({ type: 'focusAgent', id: focusId });
-    }
-  }, [liveOracle.connected, liveOracle.agents]);
+  const handleClick = useCallback(
+    (agentId: number) => {
+      const os = getOfficeState();
+      const meta = os.subagentMeta.get(agentId);
+      const focusId = meta ? meta.parentAgentId : agentId;
+      if (liveOracle.connected && liveOracle.agents.some((agent) => agent.id === focusId)) {
+        setMobileSelectedId(focusId);
+        setDeskFocusId(focusId);
+        os.cameraFollowId = null;
+      } else {
+        // Preserve the normal VS Code/Codex plugin focus behavior.
+        transport.send({ type: 'focusAgent', id: focusId });
+      }
+    },
+    [liveOracle.connected, liveOracle.agents],
+  );
 
   const officeState = getOfficeState();
 
   // OfficeAdmin/CAO is authoritative on Oracle. Other standalone Pixel Agents
   // deployments can still use their upstream WebSocket agent list as fallback.
-  const mobileAgents: LiveOracleAgent[] = liveOracle.agents.length > 0 ? liveOracle.agents : agents.map(id => ({
-    id,
-    key: `upstream:${id}`,
-    name: officeState.characters.get(id)?.folderName || `Agent ${id}`,
-    status: agentStatuses[id] === 'waiting' ? 'waiting' : 'unknown',
-    caoStatus: 'unknown',
-    provider: 'Agent',
-    kind: 'session',
-    hasFullTranscript: false,
-  }));
-  const workingMobileAgents = mobileAgents.filter(agent => agent.status === 'active').length;
-  const inspectedAgent = mobileAgents.find(agent => agent.id === mobileSelectedId) || mobileAgents[0];
-  const focusedAgent = deskFocusId === null ? null : mobileAgents.find(agent => agent.id === deskFocusId) || null;
+  const mobileAgents: LiveOracleAgent[] =
+    liveOracle.agents.length > 0
+      ? liveOracle.agents
+      : agents.map((id) => ({
+          id,
+          key: `upstream:${id}`,
+          name: officeState.characters.get(id)?.folderName || `Agent ${id}`,
+          status: agentStatuses[id] === 'waiting' ? 'waiting' : 'unknown',
+          caoStatus: 'unknown',
+          provider: 'Agent',
+          kind: 'session',
+          hasFullTranscript: false,
+        }));
+  const workingMobileAgents = mobileAgents.filter((agent) => agent.status === 'active').length;
+  const inspectedAgent =
+    mobileAgents.find((agent) => agent.id === mobileSelectedId) || mobileAgents[0];
+  const focusedAgent =
+    deskFocusId === null ? null : mobileAgents.find((agent) => agent.id === deskFocusId) || null;
   const focusedCharacter = focusedAgent ? officeState.characters.get(focusedAgent.id) : null;
   const closeDeskFocus = () => {
     setDeskFocusId(null);
     officeState.selectedAgentId = null;
     officeState.cameraFollowId = null;
   };
-
-
 
   // Force dependency on editorTickForKeyboard to propagate keyboard-triggered re-renders
   void editorTickForKeyboard;
@@ -288,11 +297,18 @@ function App() {
     })();
 
   if (!layoutReady) {
-    return <div className="w-full h-full flex items-center justify-center bg-bg text-text" role="status">Loading Pixel Agents office…</div>;
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-bg text-text" role="status">
+        Loading Pixel Agents office…
+      </div>
+    );
   }
 
   return (
-    <div className={isMobile ? 'mobile-office-shell' : 'w-full h-full relative overflow-hidden'} data-testid="agent-office-shell">
+    <div
+      className={isMobile ? 'mobile-office-shell' : 'w-full h-full relative overflow-hidden'}
+      data-testid="agent-office-shell"
+    >
       {isMobile && (
         <MobileOfficeHeader
           working={workingMobileAgents}
@@ -301,104 +317,110 @@ function App() {
           onFit={handleFitOffice}
           onZoomIn={() => handleMobileZoom(editor.zoom + 1)}
           onZoomOut={() => handleMobileZoom(editor.zoom - 1)}
-          onSettings={() => setIsSettingsOpen(value => !value)}
+          onSettings={() => setIsSettingsOpen((value) => !value)}
         />
       )}
-      <div ref={containerRef} className={isMobile ? 'mobile-office-stage' : 'absolute inset-0 overflow-hidden'} data-testid="office-viewport">
-      <OfficeCanvas
-        officeState={officeState}
-        onClick={isMobile ? handleMobileAgentSelect : handleClick}
-        isEditMode={editor.isEditMode}
-        editorState={editorState}
-        onEditorTileAction={editor.handleEditorTileAction}
-        onEditorEraseAction={editor.handleEditorEraseAction}
-        onEditorSelectionChange={editor.handleEditorSelectionChange}
-        onDeleteSelected={editor.handleDeleteSelected}
-        onRotateSelected={editor.handleRotateSelected}
-        onDragMove={editor.handleDragMove}
-        editorTick={editor.editorTick}
-        zoom={editor.zoom}
-        onZoomChange={editor.handleZoomChange}
-        panRef={editor.panRef}
-      />
-
-      {!isDebugMode ? (
-        <>
-          {!isMobile && <ZoomControls zoom={editor.zoom} onZoomChange={editor.handleZoomChange} />}
-
-          {/* Vignette overlay */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{ background: 'var(--vignette)' }}
-          />
-
-          {editor.isEditMode && editor.isDirty && (
-            <EditActionBar editor={editor} editorState={editorState} />
-          )}
-
-          {showRotateHint && (
-            <div
-              className="absolute left-1/2 -translate-x-1/2 z-11 bg-accent-bright text-white text-sm py-3 px-8 rounded-none border-2 border-accent shadow-pixel pointer-events-none whitespace-nowrap"
-              style={{ top: editor.isDirty ? 64 : 8 }}
-            >
-              Rotate (R)
-            </div>
-          )}
-
-          {editor.isEditMode &&
-            (() => {
-              const selUid = editorState.selectedFurnitureUid;
-              const selColor = selUid
-                ? (officeState.getLayout().furniture.find((f) => f.uid === selUid)?.color ?? null)
-                : null;
-              return (
-                <EditorToolbar
-                  activeTool={editorState.activeTool}
-                  selectedTileType={editorState.selectedTileType}
-                  selectedFurnitureType={editorState.selectedFurnitureType}
-                  selectedFurnitureUid={selUid}
-                  selectedFurnitureColor={selColor}
-                  floorColor={editorState.floorColor}
-                  wallColor={editorState.wallColor}
-                  selectedWallSet={editorState.selectedWallSet}
-                  onToolChange={editor.handleToolChange}
-                  onTileTypeChange={editor.handleTileTypeChange}
-                  onFloorColorChange={editor.handleFloorColorChange}
-                  onWallColorChange={editor.handleWallColorChange}
-                  onWallSetChange={editor.handleWallSetChange}
-                  onSelectedFurnitureColorChange={editor.handleSelectedFurnitureColorChange}
-                  onFurnitureTypeChange={editor.handleFurnitureTypeChange}
-                  loadedAssets={loadedAssets}
-                  activePetTypes={officeState.getActivePetTypes()}
-                  petCount={getPetCount()}
-                  onPetToggle={editor.handlePetToggle}
-                />
-              );
-            })()}
-
-          <ToolOverlay
-            officeState={officeState}
-            agents={agents}
-            agentTools={agentTools}
-            subagentCharacters={subagentCharacters}
-            containerRef={containerRef}
-            zoom={editor.zoom}
-            panRef={editor.panRef}
-            onCloseAgent={handleCloseAgent}
-            alwaysShowOverlay={!isMobile && alwaysShowOverlay}
-          />
-        </>
-      ) : (
-        <DebugView
-          agents={agents}
-          selectedAgent={selectedAgent}
-          agentTools={agentTools}
-          agentStatuses={agentStatuses}
-          subagentTools={subagentTools}
+      <div
+        ref={containerRef}
+        className={isMobile ? 'mobile-office-stage' : 'absolute inset-0 overflow-hidden'}
+        data-testid="office-viewport"
+      >
+        <OfficeCanvas
           officeState={officeState}
-          onSelectAgent={handleSelectAgent}
+          onClick={isMobile ? handleMobileAgentSelect : handleClick}
+          isEditMode={editor.isEditMode}
+          editorState={editorState}
+          onEditorTileAction={editor.handleEditorTileAction}
+          onEditorEraseAction={editor.handleEditorEraseAction}
+          onEditorSelectionChange={editor.handleEditorSelectionChange}
+          onDeleteSelected={editor.handleDeleteSelected}
+          onRotateSelected={editor.handleRotateSelected}
+          onDragMove={editor.handleDragMove}
+          editorTick={editor.editorTick}
+          zoom={editor.zoom}
+          onZoomChange={editor.handleZoomChange}
+          panRef={editor.panRef}
         />
-      )}
+
+        {!isDebugMode ? (
+          <>
+            {!isMobile && (
+              <ZoomControls zoom={editor.zoom} onZoomChange={editor.handleZoomChange} />
+            )}
+
+            {/* Vignette overlay */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: 'var(--vignette)' }}
+            />
+
+            {editor.isEditMode && editor.isDirty && (
+              <EditActionBar editor={editor} editorState={editorState} />
+            )}
+
+            {showRotateHint && (
+              <div
+                className="absolute left-1/2 -translate-x-1/2 z-11 bg-accent-bright text-white text-sm py-3 px-8 rounded-none border-2 border-accent shadow-pixel pointer-events-none whitespace-nowrap"
+                style={{ top: editor.isDirty ? 64 : 8 }}
+              >
+                Rotate (R)
+              </div>
+            )}
+
+            {editor.isEditMode &&
+              (() => {
+                const selUid = editorState.selectedFurnitureUid;
+                const selColor = selUid
+                  ? (officeState.getLayout().furniture.find((f) => f.uid === selUid)?.color ?? null)
+                  : null;
+                return (
+                  <EditorToolbar
+                    activeTool={editorState.activeTool}
+                    selectedTileType={editorState.selectedTileType}
+                    selectedFurnitureType={editorState.selectedFurnitureType}
+                    selectedFurnitureUid={selUid}
+                    selectedFurnitureColor={selColor}
+                    floorColor={editorState.floorColor}
+                    wallColor={editorState.wallColor}
+                    selectedWallSet={editorState.selectedWallSet}
+                    onToolChange={editor.handleToolChange}
+                    onTileTypeChange={editor.handleTileTypeChange}
+                    onFloorColorChange={editor.handleFloorColorChange}
+                    onWallColorChange={editor.handleWallColorChange}
+                    onWallSetChange={editor.handleWallSetChange}
+                    onSelectedFurnitureColorChange={editor.handleSelectedFurnitureColorChange}
+                    onFurnitureTypeChange={editor.handleFurnitureTypeChange}
+                    loadedAssets={loadedAssets}
+                    activePetTypes={officeState.getActivePetTypes()}
+                    petCount={getPetCount()}
+                    onPetToggle={editor.handlePetToggle}
+                  />
+                );
+              })()}
+
+            <ToolOverlay
+              officeState={officeState}
+              agents={agents}
+              agentTools={agentTools}
+              subagentCharacters={subagentCharacters}
+              containerRef={containerRef}
+              zoom={editor.zoom}
+              panRef={editor.panRef}
+              onCloseAgent={handleCloseAgent}
+              alwaysShowOverlay={!isMobile && alwaysShowOverlay}
+            />
+          </>
+        ) : (
+          <DebugView
+            agents={agents}
+            selectedAgent={selectedAgent}
+            agentTools={agentTools}
+            agentStatuses={agentStatuses}
+            subagentTools={subagentTools}
+            officeState={officeState}
+            onSelectAgent={handleSelectAgent}
+          />
+        )}
 
         {focusedAgent && (
           <AgentDeskFocus
@@ -488,21 +510,25 @@ function App() {
         </div>
       </Modal>
 
-      {!isMobile && <BottomToolbar
-        isEditMode={editor.isEditMode}
-        onOpenClaude={editor.handleOpenClaude}
-        onToggleEditMode={editor.handleToggleEditMode}
-        isSettingsOpen={isSettingsOpen}
-        onToggleSettings={() => setIsSettingsOpen((v) => !v)}
-        workspaceFolders={workspaceFolders}
-      />}
+      {!isMobile && (
+        <BottomToolbar
+          isEditMode={editor.isEditMode}
+          onOpenClaude={editor.handleOpenClaude}
+          onToggleEditMode={editor.handleToggleEditMode}
+          isSettingsOpen={isSettingsOpen}
+          onToggleSettings={() => setIsSettingsOpen((v) => !v)}
+          workspaceFolders={workspaceFolders}
+        />
+      )}
 
-      {!isMobile && <VersionIndicator
-        currentVersion={extensionVersion}
-        lastSeenVersion={lastSeenVersion}
-        onDismiss={handleWhatsNewDismiss}
-        onOpenChangelog={handleOpenChangelog}
-      />}
+      {!isMobile && (
+        <VersionIndicator
+          currentVersion={extensionVersion}
+          lastSeenVersion={lastSeenVersion}
+          onDismiss={handleWhatsNewDismiss}
+          onOpenChangelog={handleOpenChangelog}
+        />
+      )}
 
       <ChangelogModal
         isOpen={isChangelogOpen}

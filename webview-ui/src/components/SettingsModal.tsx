@@ -39,60 +39,71 @@ export function SettingsModal({
   const [soundLocal, setSoundLocal] = useState(isSoundEnabled);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Settings" className={readOnly ? "mobile-readonly-settings" : ""}>
-      {readOnly && <div className="text-xs text-text-muted px-10 py-8">Read-only live office. Use the agent strip to inspect unfiltered activity.</div>}
-      {!readOnly && <>
-      <MenuItem
-        onClick={() => {
-          transport.send({ type: 'openSessionsFolder' });
-          onClose();
-        }}
-      >
-        Open Sessions Folder
-      </MenuItem>
-      <MenuItem
-        onClick={() => {
-          transport.send({ type: 'exportLayout' });
-          onClose();
-        }}
-      >
-        Export Layout
-      </MenuItem>
-      <MenuItem
-        onClick={() => {
-          transport.send({ type: 'importLayout' });
-          onClose();
-        }}
-      >
-        Import Layout
-      </MenuItem>
-      <MenuItem
-        onClick={() => {
-          transport.send({ type: 'addExternalAssetDirectory' });
-          onClose();
-        }}
-      >
-        Add Asset Directory
-      </MenuItem>
-      {externalAssetDirectories.map((dir) => (
-        <div key={dir} className="flex items-center justify-between py-4 px-10 gap-8">
-          <span
-            className="text-xs text-text-muted overflow-hidden text-ellipsis whitespace-nowrap"
-            title={dir}
-          >
-            {dir.split(/[/\\]/).pop() ?? dir}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => transport.send({ type: 'removeExternalAssetDirectory', path: dir })}
-            className="shrink-0"
-          >
-            x
-          </Button>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Settings"
+      className={readOnly ? 'mobile-readonly-settings' : ''}
+    >
+      {readOnly && (
+        <div className="text-xs text-text-muted px-10 py-8">
+          Read-only live office. Use the agent strip to inspect unfiltered activity.
         </div>
-      ))}
-      </>}
+      )}
+      {!readOnly && (
+        <>
+          <MenuItem
+            onClick={() => {
+              transport.send({ type: 'openSessionsFolder' });
+              onClose();
+            }}
+          >
+            Open Sessions Folder
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              transport.send({ type: 'exportLayout' });
+              onClose();
+            }}
+          >
+            Export Layout
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              transport.send({ type: 'importLayout' });
+              onClose();
+            }}
+          >
+            Import Layout
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              transport.send({ type: 'addExternalAssetDirectory' });
+              onClose();
+            }}
+          >
+            Add Asset Directory
+          </MenuItem>
+          {externalAssetDirectories.map((dir) => (
+            <div key={dir} className="flex items-center justify-between py-4 px-10 gap-8">
+              <span
+                className="text-xs text-text-muted overflow-hidden text-ellipsis whitespace-nowrap"
+                title={dir}
+              >
+                {dir.split(/[/\\]/).pop() ?? dir}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => transport.send({ type: 'removeExternalAssetDirectory', path: dir })}
+                className="shrink-0"
+              >
+                x
+              </Button>
+            </div>
+          ))}
+        </>
+      )}
       <Checkbox
         label="Sound Notifications"
         checked={soundLocal}
@@ -103,21 +114,27 @@ export function SettingsModal({
           transport.send({ type: 'setSoundEnabled', enabled: newVal });
         }}
       />
-      {!readOnly && <Checkbox
-        label="Watch All Sessions"
-        checked={watchAllSessions}
-        onChange={onToggleWatchAllSessions}
-      />}
-      {!readOnly && <Checkbox
-        label="Instant Detection (Hooks)"
-        checked={hooksEnabled}
-        onChange={onToggleHooksEnabled}
-      />}
-      {!readOnly && <Checkbox
-        label="Always Show Labels"
-        checked={alwaysShowOverlay}
-        onChange={onToggleAlwaysShowOverlay}
-      />}
+      {!readOnly && (
+        <Checkbox
+          label="Watch All Sessions"
+          checked={watchAllSessions}
+          onChange={onToggleWatchAllSessions}
+        />
+      )}
+      {!readOnly && (
+        <Checkbox
+          label="Instant Detection (Hooks)"
+          checked={hooksEnabled}
+          onChange={onToggleHooksEnabled}
+        />
+      )}
+      {!readOnly && (
+        <Checkbox
+          label="Always Show Labels"
+          checked={alwaysShowOverlay}
+          onChange={onToggleAlwaysShowOverlay}
+        />
+      )}
       <Checkbox label="Debug View" checked={isDebugMode} onChange={onToggleDebugMode} />
     </Modal>
   );
