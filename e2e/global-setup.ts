@@ -28,7 +28,7 @@ function readCachedVSCodePath(): string | null {
  * @vscode/test-electron 2.5.2 hardcodes the macOS executable as
  * Contents/MacOS/Electron, but current VS Code stable ships it as
  * Contents/MacOS/Code (the Electron compat symlink was removed).
- * Resolve to the sibling binary that actually exists.
+ * Resolve to the sibling binary that actually exists on disk.
  */
 function resolveVSCodeExecutable(vscodePath: string): string {
   if (fs.existsSync(vscodePath)) {
