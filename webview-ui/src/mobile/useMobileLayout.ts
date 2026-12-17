@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { isBrowserRuntime } from '../runtime.js';
 const MEDIA_QUERY = '(max-width: 820px), (max-height: 520px) and (max-width: 1024px)';
 

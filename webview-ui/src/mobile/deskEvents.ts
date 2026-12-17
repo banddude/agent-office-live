@@ -53,12 +53,18 @@ export function interpretDeskEvents(records: RawDeskRecord[]): DeskState {
   for (const record of records) {
     const payload = record.payload ?? {};
     if (record.type === 'response_item') {
-      if ((payload.type === 'custom_tool_call_output' || payload.type === 'function_call_output') &&
-          typeof payload.call_id === 'string' && !outputs.has(payload.call_id)) {
+      if (
+        (payload.type === 'custom_tool_call_output' || payload.type === 'function_call_output') &&
+        typeof payload.call_id === 'string' &&
+        !outputs.has(payload.call_id)
+      ) {
         outputs.set(payload.call_id, readable(payload.output));
       }
-      if ((payload.type === 'custom_tool_call' || payload.type === 'function_call') &&
-          typeof payload.call_id === 'string' && !state.tool) {
+      if (
+        (payload.type === 'custom_tool_call' || payload.type === 'function_call') &&
+        typeof payload.call_id === 'string' &&
+        !state.tool
+      ) {
         state.tool = {
           callId: payload.call_id,
           name: [payload.namespace, payload.name].filter(Boolean).join('.') || 'Tool',
@@ -91,8 +97,13 @@ export function interpretDeskEvents(records: RawDeskRecord[]): DeskState {
         }
       }
     }
-    if (record.type === 'event_msg' && payload.type === 'task_complete' && !state.message &&
-        typeof payload.last_agent_message === 'string' && payload.last_agent_message) {
+    if (
+      record.type === 'event_msg' &&
+      payload.type === 'task_complete' &&
+      !state.message &&
+      typeof payload.last_agent_message === 'string' &&
+      payload.last_agent_message
+    ) {
       state.message = {
         text: payload.last_agent_message,
         role: 'assistant',
@@ -105,18 +116,31 @@ export function interpretDeskEvents(records: RawDeskRecord[]): DeskState {
 }
 
 /** Newest-first, de-duplicated by byte offset; never alters raw payload text. */
-export interface ByteRecord { start: number; raw: string }
-export function mergeEventPages(existing: ByteRecord[], latest: ByteRecord[], maxItems = 200): ByteRecord[] {
+export interface ByteRecord {
+  start: number;
+  raw: string;
+}
+export function mergeEventPages(
+  existing: ByteRecord[],
+  latest: ByteRecord[],
+  maxItems = 200,
+): ByteRecord[] {
   const unique = new Map<number, ByteRecord>();
   for (const record of existing) unique.set(record.start, record);
   for (const record of latest) unique.set(record.start, record);
-  return Array.from(unique.values()).sort((a, b) => b.start - a.start).slice(0, maxItems);
+  return Array.from(unique.values())
+    .sort((a, b) => b.start - a.start)
+    .slice(0, maxItems);
 }
 
 export function parsedDeskEvents(events: ByteRecord[]): RawDeskRecord[] {
   const result: RawDeskRecord[] = [];
   for (const event of events) {
-    try { result.push(JSON.parse(event.raw) as RawDeskRecord); } catch { /* unfinished JSONL */ }
+    try {
+      result.push(JSON.parse(event.raw) as RawDeskRecord);
+    } catch {
+      /* unfinished JSONL */
+    }
   }
   return result;
 }
